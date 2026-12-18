@@ -16,16 +16,18 @@ export function Tracklist({ album, openItem }: { album: MusicItem; openItem: (id
   const [failed, setFailed] = useState(false);
 
   const isRemote = album.id.startsWith('it-') || album.id.startsWith('mb-') || !!album.mbid;
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!isRemote) return;
     let alive = true;
     setLoading(true);
+    setFailed(false);
     fetchTracklist(album)
       .then((t) => { if (alive) { remember(t); setRemote(t); } })
       .catch(() => alive && setFailed(true))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [album.id]);
+  }, [album.id, attempt]);
 
   // 서버에서 받은 목록이 없으면, 이미 평가된 곡 중 이 앨범 곡으로 채움
   const tracks = useMemo(() => {
@@ -46,7 +48,10 @@ export function Tracklist({ album, openItem }: { album: MusicItem; openItem: (id
       <View style={{ marginTop: 24 }}>
         <Text style={styles.h3}>수록곡</Text>
         {loading ? <ActivityIndicator style={{ marginTop: 12 }} /> :
-          <Text style={styles.sub}>{failed ? '수록곡을 불러오지 못했어요' : '수록곡 정보가 없어요'}</Text>}
+          <Pressable onPress={() => setAttempt((a) => a + 1)}>
+            <Text style={styles.sub}>{failed ? '음반 서버가 바빠서 수록곡을 못 불러왔어요. ' : '수록곡 정보가 없어요. '}
+              <Text style={{ color: C.accent, fontWeight: '700' }}>다시 시도</Text></Text>
+          </Pressable>}
       </View>
     );
   }
