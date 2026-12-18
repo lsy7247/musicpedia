@@ -81,3 +81,40 @@ export async function searchCatalog(q: string, kind: 'album' | 'track'): Promise
   }
   return { items: out, failed };
 }
+
+/**
+ * 앨범의 수록곡 목록. iTunes 앨범이면 iTunes lookup, MusicBrainz ID가 있으면 대표 발매본의 트랙.
+ * 반환하는 곡은 검색 결과와 같은 id 규칙(it-tr-…, mb-rec-…)을 써서 평가가 한곳에 모입니다.
+ */
+export async function fetchTracklist(album: MusicItem): Promise<MusicItem[]> {
+  const base = { kind: 'track' as const, album: album.title, albumId: album.id, year: album.year, genre: album.genre, coverUrl: album.coverUrl, palette: album.palette };
+  const fromITunes = async (collectionId: string) => {
+    const data = await getJSON(`https://itunes.apple.com/lookup?id=${collectionId}&entity=song&country=KR`);
+    return (data.results ?? []).filter((r: any) => r.wrapperType === 'track').map((r: any): MusicItem => ({
+      ...base, id: `it-tr-${r.trackId}`, title: r.trackName, artist: r.artistName ?? album.artist,
+      trackNo: r.trackNumber, disc: r.discNumber, durationMs: r.trackTimeMillis,
+    }));
+  };
+  const fromMusicBrainz = async (rgid: string) => {
+    const data = await getJSON(`${MB}/release?release-group=${rgid}&inc=recordings+artist-credits&fmt=json&limit=25`, MB_HEADERS);
+    const releases: any[] = data.releases ?? [];
+    // 공식 발매본 중 가장 이른 것을 대표로
+    const pick = releases
+      .filter((r) => r.status === 'Official' || !r.status)
+      .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))[0] ?? releases[0];
+    if (!pick) return [];
+    return (pick.media ?? []).flatMap((m: any, di: number) => (m.tracks ?? []).map((t: any): MusicItem => ({
+      ...base, id: `mb-rec-${t.recording?.id ?? t.id}`, mbid: t.recording?.id, title: t.title,
+      artist: credit(t['artist-credit'] ?? t.recording?.['artist-credit']) === '알 수 없음' ? album.artist : credit(t['artist-credit'] ?? t.recording?.['artist-credit']),
+      trackNo: Number(t.position) || undefined, disc: m.position ?? di + 1, durationMs: t.length ?? t.recording?.length,
+    })));
+  };
+
+  const itId = album.id.startsWith('it-al-') ? album.id.slice(6) : null;
+  const rgid = album.mbid ?? (album.id.startsWith('mb-rg-') ? album.id.slice(6) : null);
+  if (itId) {
+    try { const t = await fromITunes(itId); if (t.length) return t; } catch {}
+  }
+  if (rgid) return fromMusicBrainz(rgid);
+  return [];
+}

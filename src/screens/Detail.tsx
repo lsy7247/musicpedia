@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Cover } from '../components/Cover';
 import { RatingRow } from '../components/RatingRow';
 import { StarInput, Stars } from '../components/Stars';
+import { Tracklist } from '../components/Tracklist';
 import { average, useStore } from '../store';
 import { C } from '../theme';
 import { COMMENT_MAX } from '../types';
@@ -15,19 +16,20 @@ const LABELS: Record<number, string> = {
 export function Detail({ itemId, openItem, openUser }: { itemId: string; openItem: (id: string) => void; openUser: (id: string) => void }) {
   const { catalog, ratings, me, rate, removeRating } = useStore();
   const item = catalog.find((i) => i.id === itemId);
-  if (!item) return <Text style={{ padding: 24, color: C.sub }}>음반 정보를 찾을 수 없어요</Text>;
   const mine = ratings.find((r) => r.itemId === itemId && r.userId === me?.id);
   const [score, setScore] = useState(mine?.score ?? 0);
   const [comment, setComment] = useState(mine?.comment ?? '');
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => { setScore(mine?.score ?? 0); setComment(mine?.comment ?? ''); }, [itemId]);
+  if (!item) return <Text style={{ padding: 24, color: C.sub }}>음반 정보를 찾을 수 없어요</Text>;
 
   const { avg, count } = average(ratings, itemId);
   const others = ratings.filter((r) => r.itemId === itemId && r.userId !== me?.id);
   const dist = [5, 4, 3, 2, 1].map((s) => others.filter((r) => Math.ceil(r.score) === s).length + (mine && Math.ceil(mine.score) === s ? 1 : 0));
   const maxDist = Math.max(1, ...dist);
-  const sameArtist = catalog.filter((i) => i.id !== itemId && i.artist === item.artist);
+  const albumItem = item.albumId ? catalog.find((i) => i.id === item.albumId) : undefined;
+  const sameArtist = catalog.filter((i) => i.id !== itemId && i.kind === 'album' && i.artist === item.artist).slice(0, 12);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -37,7 +39,14 @@ export function Detail({ itemId, openItem, openUser }: { itemId: string; openIte
       <View style={{ padding: 16 }}>
         <Text style={styles.kind}>{item.kind === 'track' ? '곡' : '앨범'} · {item.genre} · {item.year}</Text>
         <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.artist}>{item.artist}{item.album ? `  ·  ${item.album} 수록` : ''}</Text>
+        <Text style={styles.artist}>{item.artist}</Text>
+        {item.album && (
+          <Pressable disabled={!albumItem} onPress={() => albumItem && openItem(albumItem.id)}>
+            <Text style={[styles.sub, albumItem && { color: C.accent, fontWeight: '700' }]}>
+              {item.trackNo ? `${item.trackNo}번 트랙 · ` : ''}{item.album} 수록{albumItem ? '  ›' : ''}
+            </Text>
+          </Pressable>
+        )}
 
         {item.classical && (
           <View style={styles.classical}>
@@ -85,6 +94,8 @@ export function Detail({ itemId, openItem, openUser }: { itemId: string; openIte
           </View>
           {!!err && <Text style={{ color: C.accent, fontSize: 12 }}>{err}</Text>}
         </View>
+
+        {item.kind === 'album' && <Tracklist album={item} openItem={openItem} />}
 
         <Text style={[styles.h3, { marginTop: 24 }]}>다른 사람들의 한줄평 {others.length}</Text>
         {others.length === 0 && <Text style={styles.sub}>아직 한줄평이 없어요. 첫 번째로 남겨보세요!</Text>}

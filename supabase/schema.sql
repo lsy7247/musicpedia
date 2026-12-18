@@ -30,6 +30,8 @@ create table if not exists music_items (
   artist text not null,
   year int,
   album text,
+  album_id text,      -- 곡이면 수록 앨범 id
+  track_no int, disc int, duration_ms int,
   genre text,
   cover_url text,
   palette jsonb,
@@ -63,3 +65,10 @@ create policy "ratings readable" on ratings for select using (true);
 create policy "own ratings insert" on ratings for insert with check (auth.uid() = user_id);
 create policy "own ratings update" on ratings for update using (auth.uid() = user_id);
 create policy "own ratings delete" on ratings for delete using (auth.uid() = user_id);
+
+-- (이미 위 스키마를 적용했다면 아래만 실행하면 됩니다)
+alter table music_items add column if not exists album_id text;
+alter table music_items add column if not exists track_no int;
+alter table music_items add column if not exists disc int;
+alter table music_items add column if not exists duration_ms int;
+create index if not exists music_items_album on music_items (album_id);

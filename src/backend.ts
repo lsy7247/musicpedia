@@ -32,7 +32,8 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 function itemToRow(i: MusicItem) {
   return {
     id: i.id, kind: i.kind, mbid: i.mbid ?? null, title: i.title, artist: i.artist, year: i.year || null,
-    album: i.album ?? null, genre: i.genre, cover_url: i.coverUrl ?? null, palette: i.palette,
+    album: i.album ?? null, album_id: i.albumId ?? null, track_no: i.trackNo ?? null, disc: i.disc ?? null, duration_ms: i.durationMs ?? null,
+    genre: i.genre, cover_url: i.coverUrl ?? null, palette: i.palette,
     composer: i.classical?.composer ?? null, work: i.classical?.work ?? null,
     conductor: i.classical?.conductor ?? null, orchestra: i.classical?.orchestra ?? null, label: i.classical?.label ?? null,
   };
@@ -40,7 +41,8 @@ function itemToRow(i: MusicItem) {
 function rowToItem(r: any): MusicItem {
   return {
     id: r.id, kind: r.kind, mbid: r.mbid ?? undefined, title: r.title, artist: r.artist, year: r.year ?? 0,
-    album: r.album ?? undefined, genre: r.genre ?? '', coverUrl: r.cover_url ?? undefined,
+    album: r.album ?? undefined, albumId: r.album_id ?? undefined, trackNo: r.track_no ?? undefined, disc: r.disc ?? undefined, durationMs: r.duration_ms ?? undefined,
+    genre: r.genre ?? '', coverUrl: r.cover_url ?? undefined,
     palette: (r.palette as [string, string]) ?? ['#434343', '#000000'],
     classical: r.composer ? { composer: r.composer, work: r.work ?? '', conductor: r.conductor ?? undefined, orchestra: r.orchestra ?? undefined, label: r.label ?? undefined } : undefined,
   };

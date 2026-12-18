@@ -7,6 +7,10 @@ export interface MusicItem {
   artist: string;
   year: number;
   album?: string; // 곡일 때 수록 앨범
+  albumId?: string; // 곡일 때 수록 앨범의 id
+  trackNo?: number;
+  disc?: number;
+  durationMs?: number;
   genre: string;
   // 클래식 음반용 (MusicBrainz는 작곡가·지휘자·오케스트라를 따로 기록)
   classical?: { composer: string; work: string; conductor?: string; orchestra?: string; label?: string };
