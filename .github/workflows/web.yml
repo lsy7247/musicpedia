@@ -1,9 +1,11 @@
-# main에 올리면 웹 버전을 빌드해 GitHub Pages에 배포합니다.
+# main에 올리면 웹 버전을 빌드해 GitHub Pages에 배포합니다. 6시간마다 Apple Music 차트를 새로 받아 다시 배포합니다.
 # 저장소 Settings → Secrets and variables → Actions 에 SUPABASE_URL, SUPABASE_ANON_KEY 를 넣으면 공유 모드로 동작.
 name: Deploy web
 on:
   push: { branches: [main] }
   workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *' # 6시간마다 차트 갱신
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
@@ -19,6 +21,7 @@ jobs:
           EXPO_BASE_URL: /${{ github.event.repository.name }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - run: node scripts/fetch-charts.mjs dist/charts.json
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:

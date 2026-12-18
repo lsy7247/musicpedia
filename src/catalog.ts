@@ -149,5 +149,9 @@ export async function fetchTracklist(album: MusicItem): Promise<MusicItem[]> {
     try { const t = await fromITunes(itId); if (t.length) return t; } catch {}
   }
   if (rgid) return fromMusicBrainz(rgid);
-  return [];
+  // 차트에서 온 앨범처럼 MusicBrainz ID가 없으면 제목+아티스트로 찾아서 시도
+  const esc = (v: string) => v.replace(/["\\]/g, ' ');
+  const found = await mbGet(`/release-group?query=${encodeURIComponent(`releasegroup:"${esc(album.title)}" AND artist:"${esc(album.artist)}"`)}&fmt=json&limit=1`);
+  const g = found['release-groups']?.[0];
+  return g && (g.score ?? 0) >= 85 ? fromMusicBrainz(g.id) : [];
 }

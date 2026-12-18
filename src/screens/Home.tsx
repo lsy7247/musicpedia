@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ChartSection } from '../components/ChartSection';
 import { Cover } from '../components/Cover';
 import { RatingRow } from '../components/RatingRow';
 import { average, useStore } from '../store';
@@ -35,8 +36,9 @@ export function Home({ openItem, openUser }: { openItem: (id: string) => void; o
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 24 }}>
-      <Shelf title="평균 별점 높은 앨범" kind="album" />
-      <Shelf title="평균 별점 높은 곡" kind="track" />
+      <ChartSection openItem={openItem} />
+      <Shelf title="뮤직피디아 별점 높은 앨범" kind="album" />
+      <Shelf title="뮤직피디아 별점 높은 곡" kind="track" />
       <View style={{ paddingHorizontal: 16, marginTop: 24 }}>
         <Text style={[styles.h2, { paddingHorizontal: 0 }]}>지금 올라온 한줄평</Text>
         {recent.length === 0 && <Text style={{ color: C.sub }}>아직 한줄평이 없어요. 검색에서 첫 평가를 남겨보세요!</Text>}

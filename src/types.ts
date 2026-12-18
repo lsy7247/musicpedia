@@ -6,6 +6,7 @@ export interface MusicItem {
   title: string;
   artist: string;
   year: number;
+  releaseDate?: string; // YYYY-MM-DD (차트/신보용)
   album?: string; // 곡일 때 수록 앨범
   albumId?: string; // 곡일 때 수록 앨범의 id
   trackNo?: number;
